@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-MO">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>刷題吧</title>
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
+            --bg-gradient: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+            --card-bg: #ffffff;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --correct-bg: #f0fdf4;
+            --correct-border: #22c55e;
+            --correct-text: #15803d;
+            --wrong-bg: #fef2f2;
+            --wrong-border: #ef4444;
+            --wrong-text: #b91c1c;
+            --option-hover: #f8fafc;
+            --option-selected-bg: #eff6ff;
+            --option-selected-border: #3b82f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .quiz-app {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 850px;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px dashed var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 26px;
+            color: #1e293b;
+            margin: 0 0 15px 0;
+            font-weight: 700;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
+            color: var(--text-muted);
+            background: #f8fafc;
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        select {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            outline: none;
+            cursor: pointer;
+            font-family: inherit;
+            color: var(--text-main);
+        }
+
+        .question-text {
+            font-size: 19px;
+            font-weight: 600;
+            line-height: 1.7;
+            margin-bottom: 25px;
+            color: #0f172a;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .option {
+            background: #ffffff;
+            border: 2px solid var(--border-color);
+            padding: 16px 20px;
+            border-radius: 12px;
+            font-size: 17px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-main);
+        }
+
+        .option:hover:not(.disabled) {
+            background: var(--option-hover);
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+        }
+
+        .option.selected:not(.disabled) {
+            background: var(--option-selected-bg);
+            border-color: var(--option-selected-border);
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        
+        .option.disabled {
+            cursor: not-allowed;
+        }
+
+        .option.correct {
+            background: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        .option.incorrect {
+            background: var(--wrong-bg);
+            border-color: var(--wrong-border);
+            color: var(--wrong-text);
+        }
+
+        .option.correct::after { content: " ✔"; font-size: 20px; }
+        .option.incorrect::after { content: " ✘"; font-size: 20px; }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 35px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        button {
+            background: var(--primary-color);
+            color: #fff;
+            border: none;
+            padding: 12px 28px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(59, 130, 246, 0.2);
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(59, 130, 246, 0.3);
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #btn-submit {
+            background: #10b981;
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
+        }
+        #btn-submit:hover:not(:disabled) {
+            background: #059669;
+            box-shadow: 0 6px 10px rgba(16, 185, 129, 0.3);
+        }
+        
+        .feedback-area {
+            text-align: center;
+            margin-top: 25px;
+            min-height: 24px;
+        }
+
+        #feedback-msg {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .reset-btn {
+            background: #ef4444;
+            padding: 8px 16px;
+            font-size: 13px;
+            margin-top: 20px;
+            box-shadow: none;
+        }
+        .reset-btn:hover { background: #dc2626; box-shadow: none; }
+
+        @media (max-width: 600px) {
+            .quiz-app { padding: 25px 20px; }
+            .header h1 { font-size: 22px; }
+            .question-text { font-size: 17px; }
+            .option { font-size: 16px; padding: 14px 16px; }
+            .navigation { flex-wrap: wrap; gap: 10px; justify-content: center; }
+            .navigation button { padding: 10px 20px; flex: 1; }
+            #btn-submit { order: -1; width: 100%; margin-bottom: 10px; }
+            .controls { flex-direction: column; gap: 10px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-app">
+    <div class="header">
+        <h1>📚 別看了，一起刷題吧!!!</h1>
+        <div class="controls">
+            <span id="progress-indicator">進度：1 / 300</span>
+            <div>
+                快速跳轉：
+                <select id="jump-select" onchange="jumpToQuestion()"></select>
+            </div>
+        </div>
+    </div>
+
+    <div id="quiz-content">
+        <div class="question-text" id="question-text">載入中...</div>
+        <div class="options-container" id="options-container"></div>
+    </div>
+
+    <div class="feedback-area">
+        <span id="feedback-msg"></span>
+    </div>
+
+    <div class="navigation">
+        <button id="btn-prev" onclick="changeQuestion(-1)">⬅ 上一題</button>
+        <button id="btn-submit" onclick="submitAnswer()" disabled>提交答案</button>
+        <button id="btn-next" onclick="changeQuestion(1)">下一題 ➡</button>
+    </div>
+    
+    <div style="text-align: center;">
+        <button class="reset-btn" onclick="resetQuiz()">🔄 重新打亂題庫 (清空記錄)</button>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// 300題標準答案，確保100%對齊無位移
+// ==========================================
+const answerKeyString = 
+"DBDAAABCDACACCDCDCCADABBCCCBAACCDBBBBDCDCBDCCDD" +
+"BBDDBCAADBCBBACCABAABBAABAABABBABBABAABAAABBAABA";
+
+// 將字母轉換為選項索引 (A=0, B=1, C=2, D=3)
+const parsedAnswers = answerKeyString.replace(/[\s\r\n]+/g, '').split('').map(char => {
+    const c = char.toUpperCase();
+    if (c === 'A' || c === 'Ａ') return 0;
+    if (c === 'B' || c === 'Ｂ') return 1;
+    if (c === 'C' || c === 'Ｃ') return 2;
+    if (c === 'D' || c === 'Ｄ') return 3;
+    return null;
+});
+
+// 原 300 題的文字資料
+const rawTextData = `
+１．中華人民共和國全國人民代表大會是（　）。
+Ａ．最高執法機關          Ｂ．唯一法律監督機關
+Ｃ．最高審判機關          Ｄ．最高國家權力機關
+
+２．全國人民代表大會常設機關是（　）。
+Ａ．國家主席              Ｂ．全國人民代表大會常務委員會
+Ｃ．最高人民法院          Ｄ．地方各級人民代表大會
+
+３．下面哪個機構行使國家的立法權（　）。
+Ａ．中國共產黨            Ｂ．國家主席
+Ｃ．國務院                Ｄ．全國人民代表大會和全國人民代表大會常務委員會
+
+４．全國人民代表大會由省、自治區、直轄市、特別行政區和（　）選出的代表組成。
+Ａ．軍隊                  Ｂ．各行業協會
+Ｃ．少數民族地區          Ｄ．各社會團體
+
+５．我國憲法規定，全國人民代表大會常務委員會的組成人員中，應常有適當名額的（　）。
+Ａ．少數民族代表          Ｂ．行政人員代表
+Ｃ．社會團體代表          Ｄ．司法機關人員代表
+
+６．全國人民代表大會每屆任期（　）年。
+Ａ．五                    Ｂ．一
+Ｃ．四                    Ｄ．三
+
+７．如果全國人民代表大會常務委員會認為必要，或者有（　）以上的全國人民代表大會代表提議，可以臨時召集全國人民代表大會會議。
+Ａ．四分之一              Ｂ．五分之一
+Ｃ．二分之一              Ｄ．三分之一
+
+８．全國人民代表大會舉行會議的時候，（　）主持會議。
+Ａ．秘書長                Ｂ．全國人民代表大會常務委員會委員長
+Ｃ．選舉主席團            Ｄ．國家主席
+
+９．我國憲法明確規定的有權監督憲法實施的國家機關是（　）。
+Ａ．最高人民法院和最高人民檢察院
+Ｂ．全國人民代表大會法律委員會和全國人民代表大會常務委員會法制工作委員會
+Ｃ．中國共產黨中央委員會和中共中央紀律檢查委員會
+Ｄ．全國人民代表大會和全國人民代表大會常務委員會
+
+１０．全國人民代表大會根據（　），決定國務院總理的人選。
+Ａ．中華人民共和國主席的提名    Ｂ．中華人民共和國主席的舉薦
+Ｃ．中華人民共和國國務院的提名    Ｄ．全國人民代表大會常務委員會委員長的舉薦
+
+１１．我國由（　）決定特別行政區的設立及其制度。
+Ａ．全國人民代表大會及其常務委員會    Ｂ．國務院
+Ｃ．全國人民代表大會                    Ｄ．全國人民代表大會常務委員會
+
+１２．決定戰爭和和平問題的國家機關是（　）。
+Ａ．全國人民代表大會                    Ｂ．全國人民代表大會常務委員會
+Ｃ．國務院                              Ｄ．國家主席
+
+１３．由全國人民代表大會決定人選，不需要全國人民代表大會選舉的是（　）。
+Ａ．最高人民檢察院檢察長                Ｂ．中華人民共和國副主席
+Ｃ．國務院總理和副總理                  Ｄ．最高人民法院院長
+
+１４．在我國，有權修改憲法的機關是（　）。
+Ａ．國務院                              Ｂ．全國人民代表大會常務委員會
+Ｃ．全國人民代表大會                    Ｄ．最高人民法院
+
+１５．有權罷免中華人民共和國主席、副主席的是（　）。
+Ａ．全國政治協商會議                    Ｂ．國務院
+Ｃ．全國人民代表大會常務委員會          Ｄ．全國人民代表大會
+
+１６．我國憲法規定，憲法的修改，由全國人民代表大會常務委員會或者五分之一以上的全國人民代表大會代表提議，並由全國人民代表大會以全體代表的（　）以上多數通過。
+Ａ．四分之一                            Ｂ．二分之一
+Ｃ．三分之二                            Ｄ．三分之一
+
+１７．全國人民代表大會常務委員會委員長、副委員長連續任職不得超過（　）屆。
+Ａ．三                                  Ｂ．四
+Ｃ．一                                  Ｄ．兩
+
+１８．我國憲法的解釋權屬於（　）。
+Ａ．全國人民代表大會                    Ｂ．全國人民代表大會法律委員會
+Ｃ．全國人民代表大會常務委員會          Ｄ．國務院
+
+１９．憲法規定，（　）行使撤銷省、自治區、直轄市國家權力機關制定的同憲法、法律和行政法規相抵觸的地方性法規和決議的職權。
+Ａ．最高人民檢察院                      Ｂ．全國人民代表大會
+Ｃ．全國人民代表大會常務委員會          Ｄ．國務院
+
+２０．全國人民代表大會常務委員會是全國人民代表大會的常設機關，根據憲法規定，全國人民代表大會常務委員會行使多項職權，但下列哪一職權不由全國人民代表大會常務委員會行使？（　）
+Ａ．批准省、自治區、直轄市的建置
+Ｂ．廢除同外國締結的條約和重要協定
+Ｃ．決定全國總動員或者局部動員
+Ｄ．在全國人大閉會期間，審查和批准國民經濟和社會發展計劃、國家預算在執行過程中所必須作的部分調整方案
+
+２１．全國人民代表大會常務委員會的重要日常工作由（　）處理。
+Ａ．全國人民代表大會常務委員會委員長          Ｂ．全國人民代表大會常務委員會專門委員會
+Ｃ．全國人民代表大會常務委員會秘書長          Ｄ．全國人民代表大會常務委員會委員長會議
+
+２２．全國人民代表大會常務委員會對（　）負責並報告工作。
+Ａ．全國人民代表大會                            Ｂ．國家主席
+Ｃ．中國共產黨中央委員會                        Ｄ．中央軍事委員會
+
+２３．我國憲法規定，在全國人民代表大會閉會期間，各專門委員會受（　）的領導。
+Ａ．中華人民共和國主席                          Ｂ．全國人民代表大會常務委員會
+Ｃ．國務院                                      Ｄ．全國人民代表大會會議主席團
+
+２４．全國人民代表大會代表，非經全國人民代表大會會議主席團許可，在全國人民代表大會閉會期間非經（　）許可，不受逮捕或者刑事審判。
+Ａ．國務院總理                                  Ｂ．全國人民代表大會常務委員會
+Ｃ．全國人民代表大會常務委員會委員長            Ｄ．中華人民共和國主席
+
+２５．全國人民代表大會和全國人民代表大會常務委員會的組織和工作程序由（　）規定。
+Ａ．憲法                                        Ｂ．行政法規
+Ｃ．法律                                        Ｄ．國家主席
+
+２６．根據憲法相關規定，由（　）發佈特赦令，宣佈進入緊急狀態，宣佈戰爭狀態，發佈動員令。
+Ａ．全國人民代表大會                            Ｂ．國務院總理
+Ｃ．國家主席                                    Ｄ．全國人民代表大會常務委員會
+
+２７．中華人民共和國主席代表中華人民共和國，進行國事活動，接受外國使節，根據（　），派遣和召回駐外全權代表，批准和廢除同外國締結的條約和重要協定。
+Ａ．國務院的決定                                Ｂ．全國人民代表大會的決定
+Ｃ．全國人民代表大會常務委員會的決定            Ｄ．中共中央的決定
+
+２８．中華人民共和國副主席（　）的委託，可以代行主席的部分職權。
+Ａ．國務院總理                                  Ｂ．主席
+Ｃ．全國人民代表大會                            Ｄ．全國人民代表大會常務委員會
+
+２９．中華人民共和國副主席缺位的時候，由（　）補選。
+Ａ．全國人民代表大會                            Ｂ．全國人民代表大會會議主席團
+Ｃ．全國人民代表大會常務委員會                   Ｄ．全國人民代表大會專門委員會
+
+３０．我國的最高國家權力機關的執行機關是（　）。
+Ａ．國務院                                      Ｂ．全國人民代表大會常務委員會
+Ｃ．中央軍委                                    Ｄ．全國人民代表大會
+
+３１．根據我國現行憲法的規定，國務院實行（　）負責制。
+Ａ．部門                                        Ｂ．國務院全國會議
+Ｃ．總理                                        Ｄ．國務院常務會議
+
+３２．根據憲法規定，負責召集和主持國務院常務會議和國務院全體會議的是（　）。
+Ａ．國務委員                                    Ｂ．國家主席
+Ｃ．國務院總理                                  Ｄ．國務院秘書長
+
+３３．根據現行憲法，下列哪個機關有權規定中央和省、自治區、直轄市的國家行政機關的職權的具體劃分？（　）
+Ａ．國務院各部委                                Ｂ．全國人民代表大會常務委員會
+Ｃ．全國人民代表大會                            Ｄ．國務院
+
+３４．審計機關在（　）的領導下，依照法律規定獨立行使審計監督權，不受其他行政機關、社會團體和個人的干涉。
+Ａ．全國人民代表大會常務委員會委員長            Ｂ．國務院總理
+Ｃ．全國政協主席                                Ｄ．國家主席
+
+３５．憲法規定，（　）領導全國武裝力量。
+Ａ．國防部                                      Ｂ．中華人民共和國中央軍事委員會
+Ｃ．國家主席                                    Ｄ．國務院
+
+３６．中央軍事委員會主席對（　）負責。
+Ａ．中央軍事委員會                              Ｂ．全國人民代表大會和全國人民代表大會常務委員會
+Ｃ．國務院                                      Ｄ．對國家主席負責
+
+３７．省、直轄市、縣、市、市轄區、鄉、民族鄉、鎮設立人民代表大會和（　）。
+Ａ．國務院                                      Ｂ．人民政府
+Ｃ．軍事委員會                                  Ｄ．常務委員會
+
+３８．根據我國憲法的規定，有權設立常務委員會的地方各級人民代表大會最低一級是（　）。
+Ａ．村級                                        Ｂ．省級
+Ｃ．鎮級                                        Ｄ．縣級
+
+３９．鄉、民族鄉、鎮的人民代表大會每屆任期（　）。
+Ａ．四年                                        Ｂ．兩年
+Ｃ．五年                                        Ｄ．三年
+
+４０．民族鄉的人民代表大會可以依照法律規定的許可權採取適合（　）的具體措施。
+Ａ．宗教信仰                                    Ｂ．國家政策
+Ｃ．現實國情                                    Ｄ．民族特點
+
+４１．我國憲法的規定，依法制定的地方性法規，在制定後報（　）備案。
+Ａ．國務院辦公廳                                Ｂ．本級人民政府
+Ｃ．全國人民代表大會常務委員會                  Ｄ．國務院
+４２．縣級以上的地方各級人大常委依據憲法行使的職權，不包括（　）。
+Ａ．監督本級人民政府、人民法院和人民檢察院的工作
+Ｂ．撤銷上一級人民政府的不適當的決定和命令
+Ｃ．討論、決定本行政區域內各方面工作的重大事項
+Ｄ．撤銷下一級人民代表大會的不適當的決議
+
+４３．根據我國憲法的規定，（　）是地方各級國家行政機關。
+Ａ．地方各級人民法院    Ｂ．地方各級人大
+Ｃ．地方各級黨委        Ｄ．地方各級人民政府
+
+４４．根據我國憲法的相關規定，鄉、民族鄉、鎮的建置和區域劃分由（　）決定。
+Ａ．省、直轄市的人民代表大會    Ｂ．省、直轄市的人民代表大會常務委員會
+Ｃ．省、直轄市的人民政府        Ｄ．國務院
+
+４５．根據憲法的相關規定，縣級以上地方各級人民政府的職權不包括（　）。
+Ａ．領導下級人民政府工作
+Ｂ．改變或者撤銷所屬各工作部門和下級人民政府的不適當的決定
+Ｃ．撤銷同級人民代表大會的一些決定
+Ｄ．領導所屬各工作部門和下級人民政府的工作
+
+４６．根據憲法的明確規定，全國地方各級人民政府都服從（　）。
+Ａ．專門委員會    Ｂ．國務院總理
+Ｃ．主席團        Ｄ．國務院
+
+４７．根據我國憲法的規定，居民委員會、村民委員會的主任、副主任和委員由（　）。
+Ａ．能者居之                    Ｂ．鄉鎮人民政府的指定
+Ｃ．街道辦事處任命              Ｄ．居民選舉產生
+
+４８．下列國家機關中，屬於民族自治地方的自治機關的是（　）。
+Ａ．自治區、自治州、自治縣的人民檢察院
+Ｂ．自治區、自治州、自治縣的人民代表大會和人民政府
+Ｃ．自治區、自治州、自治縣的人民法院
+Ｄ．國家民族事務委員會
+
+４９．自治區主席、自治州州長、自治縣縣長由（　）擔任。
+Ａ．年滿三十五周歲的中國公民
+Ｂ．實行區域自治的民族的公民
+Ｃ．少數民族人擔任
+Ｄ．不得由本民族的公民擔任
+
+５０．自治區、自治州、自治縣的自治機關行使憲法第三章第五節規定的地方國家機關的職權，同時依照憲法、（　）和其他法律規定的權限行使自治權，根據本地方實際情況貫徹執行國家的法律、政策。
+Ａ．基本法                    Ｂ．各地方的自治法則
+Ｃ．單行條例                  Ｄ．民族區域自治法
+
+５１．自治區的自治條例和單行條例生效的要件是（　）。
+Ａ．報全國人民代表大會常務委員會備案
+Ｂ．報省人民代表大會批准
+Ｃ．報國務院備案
+Ｄ．報全國人民代表大會常務委員會批准
+
+５２．民族自治地方的自治機關依照國家的軍事制度和當地的實際需要，經（　）批准，可以組織本地方維護社會治安的公安部隊。
+Ａ．全國人民代表大會          Ｂ．國務院
+Ｃ．民族自治地方的人民政府    Ｄ．民族自治地方的人民代表大會
+
+５３．民族自治地方的自治機關在執行職務的時候，依照（　）的規定，使用當地通用的一種或者幾種語言文字。
+Ａ．國際法                    Ｂ．單行條例
+Ｃ．本民族自治地方自治條例    Ｄ．基本法
+
+５４．中華人民共和國（　）是國家的監督機關。
+Ａ．各級監察委員會            Ｂ．人民代表大會
+Ｃ．人民代表大會常務委員會    Ｄ．人民法院
+
+５５．國家監察委員會主任連續任職不得超過（　）屆。
+Ａ．兩                        Ｂ．四
+Ｃ．三                        Ｄ．一
+
+５６．憲法規定，我國的人民法院是（　）。
+Ａ．國家的仲裁機構            Ｂ．國家的法律監督機關
+Ｃ．國家的司法行政機關        Ｄ．國家的審判機關
+
+５７．中華人民共和國設立最高人民法院、地方各級人民法院和（　）等專門人民法院。
+Ａ．上訴法院                  Ｂ．軍事法院
+Ｃ．海洋法院                  Ｄ．行政法院
+
+５８．最高人民法院（　）地方各級人民法院和專門人民法院的審判工作。
+Ａ．領導                      Ｂ．佈置
+Ｃ．監督                      Ｄ．指揮
+
+５９．在我國，地方各級人民法院對（　）負責。
+Ａ．同級黨委                  Ｂ．產生它的國家權力機關
+Ｃ．上級行政機關              Ｄ．同級人民政府
+
+６０．在我國，人民檢察院是國家的（　）。
+Ａ．普法宣傳機關              Ｂ．法律監督機關
+Ｃ．法律實施機關              Ｄ．紀律檢察機關
+
+６１．最高人民檢察院檢察長連續任職不得超過（　）。
+Ａ．兩屆                      Ｂ．兩年
+Ｃ．一屆                      Ｄ．五年
+
+６２．我國最高檢察機關是（　）。
+Ａ．中央紀委                  Ｂ．國家公安部
+Ｃ．最高人民檢察院            Ｄ．最高人民法院
+
+６３．我國憲法規定，人民檢察院對於不通曉當地通用的語言文字的訴訟參與人，應當為他們（　）。
+Ａ．宣讀訴訟相關文件          Ｂ．代理起訴
+Ｃ．翻譯                      Ｄ．使用當地語言
+
+６４．我國憲法的明確規定，人民法院、人民檢察院和（　）辦理刑事案件，應當分工負責，互相配合，互相制約，以保證準確有效地執行法律。
+Ａ．公安機關                  Ｂ．審判機關
+Ｃ．監察機關                  Ｄ．檢察機關
+
+６５．全國人民代表大會常務委員會的組成人員可以擔任國家行政、監察機關、審判機關和檢察機關的職務。
+Ａ．對                        Ｂ．錯
+
+６６．我國憲法明確規定，全國人民代表大會和全國人民代表大會常務委員會認為必要的時候，可以組織關於特定問題的調查委員會，調查委員會進行調查的時候，一切有關的國家機關、社會團體和公民都有義務向它提供必要的材料。
+Ａ．對                        Ｂ．錯
+
+６７．全國人民代表大會代表和全國人民代表大會常務委員會組成人員，有權依照法律規定的程序分別提出屬於全國人民代表大會和全國人民代表大會常務委員會職權範圍內的議案。
+Ａ．對                        Ｂ．錯
+
+６８．全國人民代表大會代表在全國人民代表大會開會期間，全國人民代表大會常務委員會組成人員在常務委員會開會期間，有權依照法律規定的程序提出對國務院或者國務院各部、各委員會的質詢案。但受質詢的機關因情況可以不予答覆。
+Ａ．對                        Ｂ．錯
+
+６９．全國人民代表大會代表在全國人民代表大會各種會議上的不當發言和表決，受法律追究。
+Ａ．對                        Ｂ．錯
+
+７０．全國人民代表大會代表應當同原選舉單位和人民保持密切的聯繫，聽取和反映人民的意見和要求，努力為人民服務。
+Ａ．對                        Ｂ．錯
+
+７１．全國人民代表大會代表受原選舉單位的監督。原選舉單位有權依照法律規定的程序罷免本單位原選出的代表。
+Ａ．對                        Ｂ．錯
+
+７２．有選舉權和被選舉權的年滿四十四周歲的中華人民共和國公民可以被選為中華人民共和國主席、副主席。
+Ａ．對                        Ｂ．錯
+
+７３．中華人民共和國主席、副主席行使職權到下屆全國人民代表大會選出的主席、副主席就職為止。
+Ａ．對                        Ｂ．錯
+
+７４．中華人民共和國主席、副主席都缺位的時候，由全國人民代表大會補選，在補選以前，由全國人民代表大會常務委員會委員長暫時代理主席職位。
+Ａ．對                        Ｂ．錯
+
+７５．國務院每屆任期為四年。
+Ａ．對                        Ｂ．錯
+
+７６．國務院各部部長、各委員會主任負責本部門的工作；召集和主持部務會議或者委員會議、委務會議，討論決定本部門工作的重大問題。
+Ａ．對                        Ｂ．錯
+
+７７．國務院對國家主席負責並報告工作。
+Ａ．對                        Ｂ．錯
+
+７８．省、直轄市、設區的市的人民代表大會代表由上一級的人民代表大會決定。
+Ａ．對                        Ｂ．錯
+
+７９．地方各級人民代表大會分別選舉並且有權罷免本級人民政府的省長和副省長、市長和副市長、縣長和副縣長、區長和副區長、鄉長和副鄉長、鎮長和副鎮長。
+Ａ．對                        Ｂ．錯
+
+８０．地方各級人民代表大會代表的選舉單位和選民無權依照法律規定的程序罷免由他們選出的代表。
+Ａ．對                        Ｂ．錯
+
+８１．縣級以上的地方各級人民代表大會常務委員會的組成人員可以擔任國家行政機關、監察機關、審判機關和檢察機關的職務。
+Ａ．對                        Ｂ．錯
+
+８２．地方各級人民政府每屆任期同本級人民代表大會每屆任期相同。
+Ａ．對                        Ｂ．錯
+
+８３．根據我國憲法的規定，鎮級以上的地方各級人民政府設立審計機關。
+Ａ．對                        Ｂ．錯
+
+８４．地方各級人民政府對本級人民代表大會和上一級國家行政機關負責並報告。全國地方各級人民政府都是國務院統一領導下的國家行政機關，都服從國務院。
+Ａ．對                        Ｂ．錯
+
+８５．自治區、自治州、自治縣的人民代表大會常務委員會中應當有實行區域自治的民族的公民擔任主任或者副主任。
+Ａ．對                        Ｂ．錯
+
+８６．凡是依照國家財政體制屬於民族自治地方的財政收入，統一由國家安排使用。
+Ａ．對                        Ｂ．錯
+
+８７．國家在民族自治地方開發資源、建設企業的時候，應當照顧民族自治地方的利益。
+Ａ．對                        Ｂ．錯
+
+８８．民族自治地方的自治機關自主地管理本地方的教育、科學、文化、衛生、體育事業，保護和整理民族的文化遺產，發展和繁榮民族文化。
+Ａ．對                        Ｂ．錯
+
+８９．國家從財政、物資、技術等方面幫助各少數民族加速發展經濟建設和文化建設事業。
+Ａ．對                        Ｂ．錯
+
+９０．中華人民共和國最高人民法院是最高監督機關。
+Ａ．對                        Ｂ．錯
+
+９１．國家監察委員會對人民法院負責。
+Ａ．對                        Ｂ．錯
+
+９２．監察委員會依照法律規定獨立行使監察權，不受行政機關、社會團體和個人的干涉。
+Ａ．對                        Ｂ．錯
+
+９３．人民法院審理案件，除法律規定的特別情況外，一律公開進行。被告人有權獲得辯護。
+Ａ．對                        Ｂ．錯
+
+９４．人民法院依照法律規定獨立行使檢察權，不受行政機關、社會團體和個人的干涉。
+Ａ．對                        Ｂ．錯
+
+９５．最高人民檢察院對全國人民代表大會和全國人民代表大會常務委員會負責。
+Ａ．對                        Ｂ．錯
+`;
+
+const quizData = [];
+// 按照題號精準切割
+const blocks = rawTextData.split(/(?=[１２３４５６７８９０]+．)/);
+
+blocks.forEach((block) => {
+    // 忽略第一行可能產生的空白或純標題
+    if (!block.trim()) return;
+    
+    const firstOptionIdx = block.search(/[ＡA]．/);
+    if (firstOptionIdx === -1) return;
+
+    const q = block.substring(0, firstOptionIdx).trim();
+    const optsStr = block.substring(firstOptionIdx).trim();
+    const opts = optsStr.split(/(?=[ＡＢＣＤABCD]．)/).map(o => o.trim()).filter(o => o);
+
+    // 【修復核心】使用 quizData 的真實長度來獲取答案，確保 1對1 精準對齊！
+    const questionIndex = quizData.length;
+    
+    quizData.push({ 
+        originalIndex: questionIndex,
+        question: q, 
+        options: opts, 
+        answer: parsedAnswers[questionIndex] !== undefined ? parsedAnswers[questionIndex] : null
+    });
+});
+
+// 使用新的緩存鍵名 _v5，確保舊的錯誤紀錄被清除
+let questionOrder = JSON.parse(localStorage.getItem('quiz_order_v5'));
+let currentIndex = parseInt(localStorage.getItem('quiz_currentIndex_v5')) || 0;
+let userAnswers = JSON.parse(localStorage.getItem('quiz_userAnswers_v5'));
+let submittedAnswers = JSON.parse(localStorage.getItem('quiz_submittedAnswers_v5'));
+
+if (!questionOrder || questionOrder.length !== quizData.length) {
+    initQuiz();
+} else {
+    initSelectMenu();
+    renderQuestion();
+}
+
+function initQuiz() {
+    questionOrder = Array.from({length: quizData.length}, (_, i) => i);
+    for (let i = questionOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [questionOrder[i], questionOrder[j]] = [questionOrder[j], questionOrder[i]];
+    }
+    
+    currentIndex = 0;
+    userAnswers = new Array(quizData.length).fill(null);
+    submittedAnswers = new Array(quizData.length).fill(false);
+    
+    saveState();
+    initSelectMenu();
+    renderQuestion();
+}
+
+function initSelectMenu() {
+    const jumpSelect = document.getElementById('jump-select');
+    jumpSelect.innerHTML = '';
+    questionOrder.forEach((realIndex, listIndex) => {
+        const option = document.createElement('option');
+        option.value = listIndex;
+        option.text = `第 ${listIndex + 1} 題 (原題庫第${realIndex + 1}題)`;
+        jumpSelect.appendChild(option);
+    });
+}
+
+function saveState() {
+    localStorage.setItem('quiz_order_v5', JSON.stringify(questionOrder));
+    localStorage.setItem('quiz_currentIndex_v5', currentIndex);
+    localStorage.setItem('quiz_userAnswers_v5', JSON.stringify(userAnswers));
+    localStorage.setItem('quiz_submittedAnswers_v5', JSON.stringify(submittedAnswers));
+}
+
+function renderQuestion() {
+    const realIndex = questionOrder[currentIndex];
+    const qData = quizData[realIndex];
+    const isSubmitted = submittedAnswers[currentIndex];
+    const userAnswer = userAnswers[currentIndex];
+    const feedbackMsg = document.getElementById('feedback-msg');
+    
+    feedbackMsg.innerText = '';
+    document.getElementById('question-text').innerText = `[原題庫第 ${realIndex + 1} 題] ` + qData.question.replace(/^[１２３４５６７８９０]+．/, '');
+    
+    const optionsContainer = document.getElementById('options-container');
+    optionsContainer.innerHTML = ''; 
+    
+    qData.options.forEach((optText, index) => {
+        const optDiv = document.createElement('div');
+        let className = 'option';
+        
+        if (userAnswer === index) className += ' selected';
+        
+        if (isSubmitted && qData.answer !== null) {
+            className += ' disabled';
+            if (index === qData.answer) {
+                className += ' correct';
+            } else if (userAnswer === index && index !== qData.answer) {
+                className += ' incorrect';
+            }
+        }
+        
+        optDiv.className = className;
+        optDiv.innerText = optText;
+        
+        if (!isSubmitted) {
+            optDiv.onclick = () => selectOption(index);
+        }
+        
+        optionsContainer.appendChild(optDiv);
+    });
+
+    if (isSubmitted) {
+        if (qData.answer !== null) {
+            if (userAnswer === qData.answer) {
+                feedbackMsg.innerText = "🎉 答對了！";
+                feedbackMsg.style.color = "var(--correct-border)";
+            } else {
+                feedbackMsg.innerText = "❌ 答錯了，正確選項是 " + String.fromCharCode(65 + qData.answer);
+                feedbackMsg.style.color = "var(--wrong-border)";
+            }
+        } else {
+            feedbackMsg.innerText = "⚠️ 系統解析答案異常。";
+            feedbackMsg.style.color = "#f59e0b";
+        }
+    }
+
+    document.getElementById('progress-indicator').innerText = `進度：${currentIndex + 1} / ${quizData.length}`;
+    document.getElementById('btn-prev').disabled = currentIndex === 0;
+    document.getElementById('btn-next').disabled = currentIndex === quizData.length - 1;
+    
+    const submitBtn = document.getElementById('btn-submit');
+    submitBtn.disabled = userAnswer === null || isSubmitted;
+    submitBtn.innerText = isSubmitted ? "已批改" : "✅ 提交答案";
+    
+    document.getElementById('jump-select').value = currentIndex;
+    saveState();
+}
+
+function selectOption(index) {
+    if (submittedAnswers[currentIndex]) return;
+    userAnswers[currentIndex] = index;
+    renderQuestion();
+}
+
+function submitAnswer() {
+    if (userAnswers[currentIndex] === null || submittedAnswers[currentIndex]) return;
+    submittedAnswers[currentIndex] = true;
+    renderQuestion();
+}
+
+function changeQuestion(step) {
+    const newIndex = currentIndex + step;
+    if (newIndex >= 0 && newIndex < quizData.length) {
+        currentIndex = newIndex;
+        renderQuestion();
+    }
+}
+
+function jumpToQuestion() {
+    currentIndex = parseInt(document.getElementById('jump-select').value);
+    renderQuestion();
+}
+
+function resetQuiz() {
+    if(confirm("確定要清空所有答題記錄並重新隨機打亂題庫嗎？")) {
+        initQuiz();
+    }
+}
+</script>
+</body>
+</html>
